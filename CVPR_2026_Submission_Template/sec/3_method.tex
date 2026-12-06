@@ -7,41 +7,56 @@ Our framework consists of four stages: data preprocessing, feature engineering, 
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
- x=1cm,y=1cm,>=Latex,
- box/.style={draw=blue!55!black,fill=blue!4,rounded corners=2pt,
-   minimum width=3.0cm,minimum height=1.65cm,text width=2.70cm,
-   align=center,inner sep=4pt,font=\sffamily\scriptsize},
- output/.style={draw=teal!65!black,fill=teal!5,rounded corners=2pt,
-   minimum width=6.5cm,minimum height=1.13cm,text width=6.1cm,
-   align=center,inner sep=5pt,font=\sffamily\scriptsize},
- prior/.style={draw=orange!70!black,fill=orange!6,rounded corners=2pt,
-   minimum width=5.3cm,minimum height=1.02cm,text width=5cm,
-   align=center,inner sep=4pt,font=\sffamily\scriptsize},
- arrow/.style={-{Latex[length=2.5mm]},thick,draw=blue!60!black,shorten >=2pt,shorten <=2pt},
- note/.style={font=\sffamily\tiny,text=black!75,fill=white,inner sep=2pt}
+  x=1cm,y=1cm,>=Latex,
+  module/.style={draw=blue!40!black,fill=blue!3,rounded corners=3pt,
+    minimum height=1.95cm,minimum width=3.6cm,text width=3.25cm,
+    align=center,inner sep=4pt,font=\sffamily\footnotesize},
+  track/.style={module,draw=teal!65!black,fill=teal!6,
+    minimum height=1.55cm,minimum width=5.65cm,text width=5.3cm},
+  clinical/.style={track,draw=orange!65!black,fill=orange!8},
+  flow/.style={-{Latex[length=2.4mm]},semithick,draw=blue!40!black},
+  transfer/.style={flow,dashed,draw=teal!60!black},
+  rule/.style={flow,draw=orange!70!black},
+  annotation/.style={font=\sffamily\scriptsize,align=center,text=black!85}
 ]
-% Each row has reserved gutters for arrows and labels.
-\node[box] (input) at (1.6,5.6) {\textbf{1. CGPS pose sequences}\\[5pt]110 children; 1,185 videos\\339,236 frames; 133 joints\\Four camera viewpoints};
-\node[box] (clean) at (5.6,5.6) {\textbf{2. Quality control}\\[5pt]Confidence filtering\\Outlier interpolation\\Two-pass SG smoothing};
-\node[box] (feat) at (9.6,5.6) {\textbf{3. Biomechanics}\\[5pt]Hip-centered coordinates\\Sagittal / coronal angles\\Clinical feature statistics};
-\node[box] (model) at (13.6,5.6) {\textbf{4. Ensemble learning}\\[5pt]GB / RF / Extra Trees\\Stable feature selection\\Multi-seed aggregation};
-\draw[arrow] (input.east)--(clean.west);
-\draw[arrow] (clean.east)--(feat.west);
-\draw[arrow] (feat.east)--(model.west);
-\node[output] (t1) at (4.0,2.55) {\textbf{Track 1: EVGS item prediction}\\34 binary limb-level outputs (17 per limb)\\Total score from predicted items};
-\node[output] (t2) at (12.0,2.55) {\textbf{Track 2: CP gait classification}\\Five gait-pattern classes per limb\\Ensemble probabilities + clinical rules};
-% Distinct vertical paths; both arrows terminate on the top edge.
-\draw[arrow] (feat.south) -- (9.6,3.83) -- (4.0,3.83) -- (t1.north);
-\draw[arrow] (model.south) -- (13.6,3.53) -- (12.0,3.53) -- (t2.north);
-\draw[arrow,dashed] (t1.east)--node[above,note]{EVGS transfer} (t2.west);
-\node[prior] (clinical) at (4.0,-0.1) {\textbf{Clinical pattern priors}\\Equinus / jump / crouch / WNL\\Apparent equinus};
-\node[prior] (post) at (12.0,-0.1) {\textbf{Prediction refinement}\\Rule fusion; bilateral prior\\Cross-version voting};
-\draw[arrow] (clinical.east)--node[above,note]{rule probabilities} (post.west);
-\draw[arrow] (t2.south)--(post.north);
+\node[module] (input) at (1.75,5.40) {\textbf{CGPS pose sequences}\\[3pt]
+  110 children, 1,185 videos\\339,236 frames\\133 keypoints, four views};
+\node[module] (clean) at (5.85,5.40) {\textbf{Pose quality control}\\[3pt]
+  Confidence filtering\\Outlier interpolation\\Two-pass SG smoothing};
+\node[module] (features) at (9.95,5.40) {\textbf{Biomechanical features}\\[3pt]
+  Hip-centered pose\\Sagittal / coronal angles\\Clinical statistics};
+\node[module] (model) at (14.05,5.40) {\textbf{Tree ensembles}\\[3pt]
+  GB, RF and Extra Trees\\Stable feature selection\\Multi-seed aggregation};
+\draw[flow] (input) -- (clean);
+\draw[flow] (clean) -- (features);
+\draw[flow] (features) -- (model);
+
+\node[track] (evgs) at (3.85,2.60) {\textbf{Track 1: EVGS item prediction}\\[3pt]
+  17 binary indicators per limb (34 total)\\Total score sums the predicted indicators};
+\node[track] (gait) at (12.0,2.60) {\textbf{Track 2: CP gait classification}\\[3pt]
+  Tree-ensemble probabilities\\Five gait-pattern classes per limb};
+\coordinate (branch) at (14.05,4.03);
+\draw[semithick,blue!40!black] (model.south) -- (branch);
+\draw[flow] (branch) -| (evgs.north);
+\draw[flow] (branch) -| (gait.north);
+\fill[blue!40!black] (branch) circle (1.2pt);
+\draw[transfer] (evgs.east) -- node[annotation,above]
+  {EVGS features} (gait.west);
+
+\node[clinical] (rules) at (3.85,.34) {\textbf{Clinical gait rules}\\[3pt]
+  Equinus, jump, apparent equinus,\\crouch and within normal limits};
+\node[clinical] (refine) at (12.0,.34) {\textbf{Track 2 prediction refinement}\\[3pt]
+  Rule-probability fusion and bilateral prior\\Cross-version voting};
+\draw[flow] (gait.south) -- (refine.north);
+\draw[rule] (rules.east) -- node[annotation,above]
+  {Rule probabilities} (refine.west);
 \end{tikzpicture}%
 }
 \caption{\textbf{Overview of the domain-knowledge-guided hybrid framework.}
-Multi-view CGPS pose sequences undergo confidence-aware cleaning, biomechanical feature extraction and tree-ensemble learning. Track 1 predicts 34 EVGS indicators; Track 2 predicts five gait-pattern classes. EVGS features are transferred between tracks (dashed arrow), and clinical-rule probabilities are incorporated at prediction refinement together with bilateral and cross-version priors. Arrows are routed outside the module boundaries.}
+The two tracks share pose preprocessing and biomechanical feature extraction,
+then use task-specific tree ensembles. The dashed arrow denotes transfer of
+available or predicted EVGS features into Track~2. The orange arrow denotes
+fusion of clinical-rule probabilities with the Track~2 predictions.}
 \label{fig:pipeline}
 \end{figure*}
 
